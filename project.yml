@@ -1,0 +1,109 @@
+name: ChatTrans
+options:
+  bundleIdPrefix: com.chattrans
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "16.0"
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+targets:
+  ChatTransApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.chattrans.app
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: ChatTrans
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIApplicationSupportsIndirectInputEvents: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    entitlements:
+      path: App/ChatTransApp.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.chattrans.shared
+    dependencies:
+      - target: ChatTransKeyboard
+        embed: true
+
+  ChatTransKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Keyboard
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.chattrans.app.keyboard
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+    info:
+      path: Keyboard/Info.plist
+      properties:
+        CFBundleDisplayName: ChatTrans
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+          NSExtensionAttributes:
+            IsASCIICapable: false
+            PrefersRightToLeft: false
+            PrimaryLanguage: vi
+            RequestsOpenAccess: true
+    entitlements:
+      path: Keyboard/ChatTransKeyboard.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.chattrans.shared
+
+  ChatTransTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.chattrans.app.tests
+    info:
+      path: Tests/Info.plist
+      properties:
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+    dependencies:
+      - target: ChatTransApp
+
+schemes:
+  ChatTransApp:
+    build:
+      targets:
+        ChatTransApp: all
+        ChatTransKeyboard: all
+    test:
+      config: Debug
+      targets:
+        - ChatTransTests

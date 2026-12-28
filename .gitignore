@@ -1,0 +1,27 @@
+# Xcode / XcodeGen generated project, plists, entitlements & build outputs
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+DerivedData/
+build/
+Payload/
+*.ipa
+*.dSYM.zip
+*.dSYM
+App/Info.plist
+Keyboard/Info.plist
+Tests/Info.plist
+App/ChatTransApp.entitlements
+Keyboard/ChatTransKeyboard.entitlements
+
+# Signing & local secrets (NEVER commit credentials)
+*.mobileprovision
+*.p12
+*.cer
+.env
+.env.*
+Secrets.swift
+
+# OS metadata
+.DS_Store
+Thumbs.db
