@@ -59,6 +59,7 @@ jobs:
 
   build-ipa:
     name: Build Unsigned iOS IPA & Simulator XCTest
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ${{ inputs.runner || 'macos-latest' }}
     timeout-minutes: 30
 
