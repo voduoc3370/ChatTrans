@@ -1,6 +1,11 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 import XCTest
+#if canImport(ChatTransApp)
 @testable import ChatTransApp
+#endif
 
 // MARK: - Thread-Safe URLProtocol Stub for Live URLSession & Cancellation Tests
 
@@ -567,7 +572,10 @@ final class TranslatorServiceTests: XCTestCase {
         XCTAssertEqual(store.modelName, "gemini-3.5-flash-lite", "Blank model name must fall back to default")
     }
 
-    func testSettingsStoreKeychainCRUDAndPaidAppGroupClearTombstonePurgesStaleKeyboardKeychain() {
+    func testSettingsStoreKeychainCRUDAndPaidAppGroupClearTombstonePurgesStaleKeyboardKeychain() throws {
+        #if !canImport(Security)
+        throw XCTSkip("Keychain Security.framework test executes on iOS Simulator")
+        #else
         let hostKeychain = "test.chattrans.host.kc.\(UUID().uuidString)"
         let kbKeychain = "test.chattrans.kb.kc.\(UUID().uuidString)"
         let kbLocalSuite = "test.kb.local.\(UUID().uuidString)"
@@ -605,6 +613,7 @@ final class TranslatorServiceTests: XCTestCase {
         XCTAssertEqual(hostStore.apiKey, "")
         XCTAssertEqual(keyboardStore.apiKey, "")
         XCTAssertNil(hostStore.exportClipboardPayload())
+        #endif
     }
 
     func testSettingsStoreFreeAppleIDFallbackAndClipboardConfigImportAndClear() {

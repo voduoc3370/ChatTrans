@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(Security)
 import Security
+#endif
 
 /// Persists Gemini API credentials and model configuration across Host App and Keyboard Extension.
 ///
@@ -48,9 +50,7 @@ final class SettingsStore {
         appGroupAvailable: Bool? = nil,
         keychainService: String = SettingsStore.defaultKeychainService
     ) {
-        let groupMounted = appGroupAvailable ?? (
-            FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Self.appGroupID) != nil
-        )
+        let groupMounted = appGroupAvailable ?? Self.isSystemAppGroupContainerMounted
         self.isAppGroupAvailable = groupMounted
         self.sharedDefaults = groupMounted ? (sharedDefaults ?? UserDefaults(suiteName: Self.appGroupID)) : nil
         self.localDefaults = localDefaults
@@ -250,8 +250,17 @@ final class SettingsStore {
         return .invalidOrEmpty
     }
 
+    private static var isSystemAppGroupContainerMounted: Bool {
+        #if os(iOS) || os(macOS)
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID) != nil
+        #else
+        return false
+        #endif
+    }
+
     // MARK: - Private Single-Target Keychain Helpers (Works on Free Personal Team without entitlements)
 
+    #if canImport(Security)
     private func readLocalKeychain() -> String? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -292,4 +301,10 @@ final class SettingsStore {
         ]
         _ = SecItemDelete(query as CFDictionary)
     }
+    #else
+    private func readLocalKeychain() -> String? { nil }
+    @discardableResult
+    private func writeLocalKeychain(_ value: String) -> Bool { false }
+    private func deleteLocalKeychain() {}
+    #endif
 }

@@ -24,7 +24,40 @@ permissions:
   contents: read
 
 jobs:
+  swift-core-tests:
+    name: Swift Core Unit Tests (Linux Fast Gate)
+    runs-on: ubuntu-latest
+    container:
+      image: swift:6.0
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Compile Shared core & execute XCTest suite
+        run: |
+          set -euo pipefail
+          WORK_DIR=$(mktemp -d)
+          mkdir -p "$WORK_DIR/Sources/ChatTransApp" "$WORK_DIR/Tests/ChatTransTests"
+          cp Shared/*.swift "$WORK_DIR/Sources/ChatTransApp/"
+          cp Tests/TranslatorServiceTests.swift "$WORK_DIR/Tests/ChatTransTests/"
+          cat > "$WORK_DIR/Package.swift" << 'EOF'
+          // swift-tools-version: 5.10
+          import PackageDescription
+          let package = Package(
+              name: "ChatTransCoreVerify",
+              targets: [
+                  .target(name: "ChatTransApp"),
+                  .testTarget(name: "ChatTransTests", dependencies: ["ChatTransApp"])
+              ]
+          )
+          EOF
+          swift test --package-path "$WORK_DIR"
+
   build-ipa:
+    name: Build Unsigned iOS IPA & Simulator XCTest
     runs-on: ${{ inputs.runner || 'macos-latest' }}
     timeout-minutes: 30
 
