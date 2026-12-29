@@ -67,9 +67,10 @@ xcodebuild build \
 ## Project Structure
 ```text
 E:\ChatTrans\
-├── .github/workflows/build-ipa.yml   # macOS CI: xcodegen -> XCTest -> unsigned .ipa build -> structure/plist check -> artifact upload
+├── .github/workflows/build-ipa.yml   # GitHub Actions: fast Linux Swift 6 XCTest gate + workflow_dispatch macOS unsigned IPA builder
+├── codemagic.yaml                    # Codemagic Mac mini M2 workflow: XcodeGen -> 17/17 Simulator XCTests -> unsigned .ipa + plist/entitlements audit
 ├── App/
-│   ├── AppDelegate.swift             # Minimal UIKit @main app lifecycle (single window, no storyboard bloat)
+│   ├── AppDelegate.swift             # Minimal UIKit @main AppDelegate + SceneDelegate (UIScene lifecycle required by iOS 27+ SDK)
 │   └── MainViewController.swift      # API Key field, Model presets (3.5-flash-lite / 3.8-flash) + custom input, Save, Copy-to-Keyboard, Test API, 3-step guide
 ├── Keyboard/
 │   └── KeyboardViewController.swift  # ~180pt UIKit utility keyboard: status + clipboard context toggle + 🔑 import/model chip, 3 tone buttons, Globe/Undo/Paste&Translate/Backspace

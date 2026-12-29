@@ -11,6 +11,11 @@ workflows:
       branch_patterns:
         - pattern: main
           include: true
+      cancel_previous_builds: true
+    when:
+      changeset:
+        excludes:
+          - '**/*.md'
     scripts:
       - name: Generate Xcode project via XcodeGen
         script: |

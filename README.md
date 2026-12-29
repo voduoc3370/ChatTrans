@@ -1,8 +1,8 @@
 # ChatTrans — iOS Context-Aware Vietnamese → English Chat Keyboard
 
-**ChatTrans** là bàn phím tiện ích iOS gọn nhẹ (~180pt, 100% Swift thuần + UIKit + `URLSession`, 0 thư viện bên thứ ba, RAM << 50MB) giúp dịch câu chat tiếng Việt sang tiếng Anh đời thường như người bản xứ chỉ với **1 chạm**.
+**ChatTrans** là bàn phím tiện ích iOS siêu gọn (~180pt, gói `.ipa` chỉ **~191 KB**, 100% Swift thuần + UIKit + `URLSession` + `Security` Keychain, **0 thư viện bên thứ ba**, RAM thực tế << 50MB) giúp dịch câu chat tiếng Việt sang tiếng Anh nhắn tin tự nhiên như người bản xứ chỉ với **1 chạm**.
 
-> **Triết lý thiết kế:** Không làm lại bàn phím QWERTY/Telex. Bạn gõ tiếng Việt siêu mượt trên bàn phím gốc của iOS → bấm nút **🌐 (Globe)** sang **ChatTrans** → chạm **Tự nhiên / Thân mật / Lịch sự** để thay thế ngay tại chỗ.
+> **Triết lý thiết kế:** Không làm lại bàn phím gõ chữ QWERTY/Telex. Bạn gõ tiếng Việt siêu mượt trên bàn phím gốc của iOS → bấm nút **🌐 (Globe)** sang **ChatTrans** → chạm **Tự nhiên / Thân mật / Lịch sự** để thay thế ngay tại chỗ.
 
 ---
 
@@ -10,68 +10,99 @@
 
 1. Truy cập [Google AI Studio — API Keys](https://aistudio.google.com/apikey) và đăng nhập tài khoản Google.
 2. Nhấn **Create API key** → sao chép chuỗi key có dạng `AIza...`.
-3. **Bảo mật:** Không bao giờ chia sẻ hoặc commit API Key lên GitHub. ChatTrans gửi key qua header `x-goog-api-key` với phiên `URLSessionConfiguration.ephemeral` (không lưu cache xuống ổ đĩa, không ghi log tin nhắn hay key).
+3. **Model hỗ trợ:**
+   - Mặc định: **`gemini-3.5-flash-lite`** (tốc độ phản hồi cực nhanh, tối ưu chi phí/hạn mức miễn phí).
+   - Chế độ chất lượng cao: **`gemini-3.8-flash`** (chọn nhanh 1 chạm trong App hoặc nút `⚡3.5-lite` ↔ `✨3.8` ngay trên bàn phím).
+   - Tuỳ chỉnh tự do: Nhập bất kỳ tên model Gemini nào trong màn hình cài đặt mà không cần sửa code.
+4. **Bảo mật & Quyền riêng tư:**
+   - Gửi key duy nhất qua HTTP header `x-goog-api-key` (không bao giờ gắn trên URL query), dùng `URLSessionConfiguration.ephemeral` (tắt cache đĩa, tắt cookie, chặn HTTP redirect).
+   - Tuyệt đối **không ghi log** nội dung tin nhắn, clipboard hay API Key.
+   - Chống gửi nhầm API Key vào khung chat nếu trong Clipboard đang chứa chuỗi `AIza...` hoặc gói cấu hình `CHATTRANS_CFG:`.
 
 ---
 
-## 2. Cách Build `.ipa` (Không cần máy Mac hoặc dùng Xcode)
+## 2. Cách Build `.ipa` không cần máy Mac (hoặc qua Xcode)
 
-### Cách A: Tự động trên GitHub Actions (Khuyên dùng cho máy Windows)
-1. Push mã nguồn lên GitHub repository (khuyên dùng **Private repo**).
-2. Vào tab **Actions** → chọn workflow **Build Unsigned IPA** → nhấn **Run workflow**.
-3. Workflow tự động chạy `xcodegen`, thực thi toàn bộ bộ `XCTest` trên iOS Simulator, kiểm tra cấu trúc `Info.plist`/entitlements và đóng gói `ChatTrans-unsigned.ipa`.
-4. Tải artifact **`ChatTrans-unsigned-ipa`** về máy Windows và giải nén lấy file `ChatTrans-unsigned.ipa`.
+### Cách A: Codemagic Mac mini M2 (`codemagic.yaml` — Khuyên dùng cho tài khoản miễn phí)
+1. Đăng nhập [Codemagic](https://codemagic.io/login) bằng tài khoản GitHub (miễn phí 500 phút Mac mini M2/tháng, không cần thẻ tín dụng).
+2. Chọn ứng dụng **`ChatTrans`** (`https://github.com/voduoc3370/ChatTrans.git`) → bấm **Start new build** (nhánh `main`, workflow `Build Unsigned ChatTrans IPA & Simulator XCTest`).
+3. Hệ thống tự động chạy `xcodegen`, thực thi toàn bộ **17/17 bài XCTest** trên iOS Simulator, kiểm định `Info.plist`/entitlements và xuất artifact **`ChatTrans-unsigned.ipa`**.
+4. Mở Codemagic bằng **Chrome/Edge trên Windows** → tải `ChatTrans-unsigned.ipa` ở khung **Artifacts** về `E:\ChatTrans\ChatTrans-unsigned.ipa`.
 
-### Cách B: Build trực tiếp bằng Xcode trên macOS
+### Cách B: GitHub Actions (`.github/workflows/build-ipa.yml`)
+- Mỗi lần push code, cổng **`Swift Core Unit Tests (Linux Fast Gate)`** tự động biên dịch và kiểm tra nhanh toàn bộ bộ XCTest cốt lõi bằng trình biên dịch Swift 6 trong ~40 giây.
+- Để build `.ipa` trên GitHub Actions: vào tab **Actions** → chọn **Build Unsigned IPA** → nhấn **Run workflow** (`workflow_dispatch`). *(Lưu ý: Tài khoản GitHub miễn phí mới tạo có thể cần xác minh hồ sơ Billing với hạn mức `$0` để GitHub cấp máy ảo `macos-latest`).*
+
+### Cách C: Build trực tiếp bằng Xcode trên macOS
 ```bash
 brew install xcodegen
 xcodegen generate
 open ChatTrans.xcodeproj
 ```
-Chọn Team ký của bạn trong tab **Signing & Capabilities** cho cả 2 target `ChatTransApp` và `ChatTransKeyboard`, sau đó bấm **Run (`⌘R`)** lên iPhone.
+Chọn Team ký của bạn trong **Signing & Capabilities** cho cả `ChatTransApp` và `ChatTransKeyboard`, sau đó bấm **Run (`⌘R`)** lên iPhone.
 
 ---
 
 ## 3. Hướng dẫn cài đặt chi tiết từ Windows sang iPhone (Apple ID miễn phí)
 
-> **Lưu ý quan trọng về giới hạn Apple ID miễn phí (Personal Team):**
-> - Tài khoản Apple miễn phí cho phép tối đa **3 ứng dụng sideload hoạt động cùng lúc** và tối đa **10 App ID mỗi 7 ngày** (`ChatTrans` gồm App chính + 1 Keyboard Extension nên dùng **2 App ID**). Chứng chỉ cần gia hạn (refresh) mỗi **7 ngày**.
-> - Apple **không cấp quyền App Groups (`group.com.chattrans.shared`)** cho tài khoản miễn phí; các công cụ như Sideloadly sẽ tự lược bỏ quyền App Group để app không bị văng khi mở. Vì vậy ChatTrans đã tích hợp sẵn **nút `🔑` lưu cấu hình 1 chạm qua Clipboard ngay trên bàn phím** (lưu vào Keychain riêng của Keyboard và tự xoá Clipboard ngay sau khi nhận).
+> **Hiểu đúng giới hạn của Apple ID miễn phí (Personal Team):**
+> - **Giới hạn thiết bị & thời hạn:** Tối đa **3 ứng dụng sideload hoạt động cùng lúc** trên iPhone và tối đa **10 App ID mỗi 7 ngày** (`ChatTrans` gồm App chính `com.chattrans.app` + 1 Keyboard Extension `com.chattrans.app.keyboard` nên tiêu thụ **2 App ID**). Cần gia hạn lại (refresh) mỗi **7 ngày**.
+> - **Giới hạn App Groups & Keychain:** Tài khoản miễn phí **không được Apple cấp quyền App Groups (`group.com.chattrans.shared`)** hay Keychain liên tiến trình; khi ký `.ipa`, Sideloadly sẽ tự động gỡ bỏ quyền App Group để iOS không chặn mở app. ChatTrans tự động phát hiện trạng thái này và chuyển sang lưu API Key trong **Keychain phần cứng riêng của từng target** kết hợp **nút `🔑` đồng bộ 1 chạm qua Clipboard cục bộ** (tự động huỷ sau 2 phút, chặn Handoff/Universal Clipboard và tự xoá trắng Clipboard ngay khi bàn phím nhận xong).
 
-### Lựa chọn 1: Cài bằng Sideloadly trên Windows (Đơn giản nhất)
-1. Trên Windows, cài đặt **iTunes** và **iCloud** (bản tải trực tiếp từ Apple, *không* dùng bản Microsoft Store) + tải [Sideloadly](https://sideloadly.io/).
-2. Trên iPhone: vào **Cài đặt → Quyền riêng tư & Bảo mật → Chế độ nhà phát triển (Developer Mode)** → **Bật** và khởi động lại máy.
-3. Cắm cáp iPhone vào Windows, nhấn **Tin cậy (Trust)** trên màn hình iPhone.
-4. Mở **Sideloadly**:
-   - Kéo thả file `ChatTrans-unsigned.ipa` vào ô IPA.
-   - Nhập Apple ID miễn phí của bạn.
-   - Mở **Advanced Options**: **ĐẢM BẢO KHÔNG TÍCH** ô *"Remove App Extensions / PlugIns"* (nếu tích sẽ mất bàn phím!). Giữ mặc định *Automatic Bundle ID*.
-   - Nhấn **Start** và nhập mã 2FA nếu được hỏi.
-5. Sau khi cài xong, trên iPhone vào **Cài đặt → Cài đặt chung → Quản lý VPN & Thiết bị** → chọn email Apple ID của bạn → nhấn **Tin cậy (Trust)**.
+### Lựa chọn 1: Cài từ Windows bằng Sideloadly (Đơn giản & ổn định nhất)
+1. Trên máy Windows:
+   - Cài **iTunes** và **iCloud** bản tải trực tiếp từ trang chủ Apple *(không dùng bản Microsoft Store)*.
+   - Tải và cài đặt [Sideloadly](https://sideloadly.io/).
+2. Trên iPhone (iOS 16.0 trở lên):
+   - Vào **Cài đặt → Quyền riêng tư & Bảo mật → Chế độ nhà phát triển (Developer Mode)** → gạt **Bật** → khởi động lại iPhone và bấm **Bật (Turn On)**.
+3. Cắm cáp USB kết nối iPhone với máy tính Windows → bấm **Tin cậy (Trust)** trên iPhone và nhập mật mã màn hình.
+4. Mở **Sideloadly** trên Windows:
+   - Chọn iPhone của bạn ở ô **iDevice**.
+   - Nhập email **Apple ID miễn phí** vào ô **Apple Account**.
+   - Kéo thả file **`E:\ChatTrans\ChatTrans-unsigned.ipa`** vào biểu tượng **IPA**.
+   - Nhấn vào **Advanced Options**:
+     - Giữ tích chọn **Automatic Bundle ID** (Sideloadly sẽ tự gắn hậu tố Team của bạn theo đúng cấu trúc cha–con cho cả App và Keyboard).
+     - **TUYỆT ĐỐI KHÔNG TÍCH** ô *"Remove App Extensions / PlugIns"* (nếu tích sẽ xoá mất bàn phím `ChatTransKeyboard.appex`!).
+   - Nhấn **Start** (nhập mật khẩu Apple ID và mã xác thực 6 số lần đầu nếu được hỏi) và chờ báo **`Done!`**.
+5. Mở khoá chứng chỉ trên iPhone:
+   - Vào **Cài đặt → Cài đặt chung → Quản lý VPN & Thiết bị (VPN & Device Management)** → chạm vào email Apple ID của bạn dưới mục *Ứng dụng nhà phát triển* → bấm **Tin cậy (Trust)**.
 
-### Lựa chọn 2: Cài bằng SideStore / AltStore (Tự gia hạn 7 ngày trên iPhone)
-1. Cài AltServer trên Windows, cài AltStore hoặc SideStore lên iPhone theo hướng dẫn chính thức.
-2. Gửi file `ChatTrans-unsigned.ipa` sang tệp (Files) trên iPhone.
-3. Mở **SideStore / AltStore** → tab **My Apps** → bấm dấu **`+`** → chọn `ChatTrans-unsigned.ipa`.
-4. Khi hộp thoại hỏi về App Extensions hiện ra, **BẮT BUỘC chọn `"Keep App Extensions"`** (Giữ lại phần mở rộng).
-
----
-
-## 4. Kích hoạt Bàn phím & Nạp API Key trên iPhone
-
-1. Mở **Cài đặt (Settings) → Cài đặt chung (General) → Bàn phím (Keyboard) → Các bàn phím (Keyboards) → Thêm bàn phím mới (Add New Keyboard...)** → chọn **ChatTrans**.
-2. Chạm vào dòng **ChatTrans** vừa thêm → **Bật `Cho phép truy cập đầy đủ` (Allow Full Access)** → xác nhận **Cho phép** *(bắt buộc trên iOS để bàn phím mở được kết nối HTTPS tới Gemini API và đọc Clipboard khi bạn bật Ngữ cảnh)*.
-3. **Nạp API Key & chọn Model:**
-   - Mở app **ChatTrans**, dán Gemini API Key (`AIza...`), chọn preset **Nhanh (`gemini-3.5-flash-lite`)** hoặc **Chất lượng (`gemini-3.8-flash`)** (hoặc tự gõ tên model bất kỳ), bấm **Test API** để kiểm tra tốc độ thực tế rồi bấm **Save**.
-   - Nếu dòng trạng thái báo **App Group hoạt động** (chứng chỉ trả phí): bàn phím đã tự nhận ngay.
-   - Nếu dòng trạng thái báo **Free Apple ID**: bấm nút **"Copy cấu hình sang Bàn phím"** (dữ liệu chỉ lưu cục bộ trên máy và tự huỷ sau 2 phút) → mở bất kỳ ô chat nào → bấm 🌐 sang bàn phím **ChatTrans** → chạm nút **`🔑`** trên góc phải thanh trên cùng (bàn phím sẽ lưu vào Keychain riêng và tự xoá trắng Clipboard ngay lập tức). *(Mẹo: Bạn cũng có thể copy thẳng mã `AIza...` từ Safari rồi bấm `🔑` trên bàn phím mà không cần mở app chính).*
+### Lựa chọn 2: Cài bằng SideStore / AltStore (Tự gia hạn 7 ngày ngay trên iPhone)
+1. Cài **AltServer** trên Windows và cài **SideStore** hoặc **AltStore** lên iPhone theo hướng dẫn chính thức.
+2. Chuyển file `ChatTrans-unsigned.ipa` sang ứng dụng **Tệp (Files)** trên iPhone.
+3. Mở **SideStore / AltStore** → tab **My Apps** → chạm dấu **`+`** góc trên → chọn `ChatTrans-unsigned.ipa`.
+4. Khi hộp thoại hỏi về phần mở rộng hiện ra, **BẮT BUỘC bấm `"Keep App Extensions"`** (Giữ lại App Extensions).
 
 ---
 
-## 5. Cách sử dụng khi nhắn tin (Messenger, Zalo, iMessage, Telegram...)
+## 4. Kích hoạt Bàn phím & Nạp API Key trên iPhone (3 Bước)
 
-- **Dịch nhanh 1 chạm:** Gõ tiếng Việt bằng bàn phím gốc → bấm **🌐** sang ChatTrans → chạm **Tự nhiên**, **Thân mật**, hoặc **Lịch sự**.
-- **Hiểu ngữ cảnh người kia vừa nhắn:** Copy tin nhắn của đối phương trước → bật nút **`Ngữ cảnh (Clipboard)`** (màu xanh) → gõ câu trả lời tiếng Việt → bấm dịch. AI sẽ dùng tin nhắn kia để chọn đúng đại từ/ngữ cảnh mà không dịch nhầm phần ngữ cảnh.
-- **Đổi nhanh Model ngay trên bàn phím:** Chạm nút **`⚡3.5-lite` / `✨3.8`** trên thanh đầu để chuyển tức thì giữa `gemini-3.5-flash-lite` và `gemini-3.8-flash`.
-- **Dán & Dịch:** Khi ô chat đang trống, chạm **`Dán & Dịch`** để dịch thẳng câu tiếng Việt đang có trong Clipboard và chèn vào ô chat (nếu ô chat đang có chữ, bàn phím sẽ báo *"Ô nhập chưa trống"* để bảo vệ nháp của bạn).
-- **Hoàn tác an toàn (`Hoàn tác`):** 1 chạm khôi phục lại câu tiếng Việt gốc vừa dịch. Nếu trong lúc chờ mạng bạn đã di chuyển con trỏ hoặc sửa chữ, bàn phím sẽ tự động huỷ chèn để **không bao giờ xoá nhầm nội dung đang gõ**.
+1. **Thêm bàn phím:** Mở **Cài đặt → Cài đặt chung → Bàn phím → Các bàn phím → Thêm bàn phím mới...** → chọn **ChatTrans**.
+2. **Cấp quyền mạng cho bàn phím:** Chạm vào dòng **ChatTrans** vừa thêm → bật **Cho phép truy cập đầy đủ (Allow Full Access)** → xác nhận **Cho phép** *(bắt buộc trên iOS để Keyboard Extension được phép gọi HTTPS tới Gemini API và đọc Clipboard khi bật Ngữ cảnh)*.
+3. **Nạp Gemini API Key:**
+   - **Cách 1 (Từ App chính ChatTrans):** Mở app **ChatTrans**, dán API Key (`AIza...`), chọn **Nhanh (`3.5-lite`)** hoặc **Chất lượng (`3.8-flash`)**, bấm **Test API** để xem thời gian phản hồi thực tế (ms) và bản dịch mẫu → bấm **Save**. Nếu dòng trạng thái báo *Free Apple ID*, bấm thêm nút **"Copy cấu hình sang Bàn phím (Free Apple ID)"** → mở một ô chat bất kỳ → bấm **🌐** sang bàn phím **ChatTrans** → chạm nút **`🔑`** trên thanh trên cùng (bàn phím báo *"Đã lưu Key & Model"* và tự xoá trắng Clipboard).
+   - **Cách 2 (Trực tiếp trong bàn phím, không cần mở App chính):** Copy thẳng mã `AIza...` từ Google AI Studio → mở bàn phím **ChatTrans** → chạm nút **`🔑`** là xong!
+
+---
+
+## 5. Cách sử dụng hằng ngày & Bảo vệ an toàn văn bản
+
+- **Dịch tại chỗ 1 chạm:** Gõ tiếng Việt bằng bàn phím gốc iOS (hoặc bôi đen riêng một cụm từ cần dịch) → bấm **🌐** sang ChatTrans → chạm **Tự nhiên**, **Thân mật**, hoặc **Lịch sự**.
+- **Ngữ cảnh hội thoại (`Ngữ cảnh`):** Copy tin nhắn tiếng Anh/Việt mà người kia vừa gửi → chạm nút **`Ngữ cảnh`** (sáng màu xanh) → gõ câu trả lời của bạn → bấm dịch. AI chỉ dùng tin nhắn kia để hiểu chủ đề/đại từ xưng hô chứ không dịch nhầm phần ngữ cảnh.
+- **Đổi nhanh Model trên bàn phím:** Chạm nút **`⚡3.5-lite` / `✨3.8`** ngay trên thanh trạng thái của bàn phím.
+- **Dán & Dịch (`Dán & Dịch`):** Khi ô chat đang trống hoàn toàn, chạm **`Dán & Dịch`** để dịch thẳng câu tiếng Việt trong Clipboard và điền vào ô chat (từ chối ghi đè nếu ô chat đang có chữ).
+- **Hoàn tác 1 chạm (`Hoàn tác`):** Khôi phục nguyên vẹn bản nháp tiếng Việt trước khi dịch.
+- **Chống mất chữ tuyệt đối:** Nếu mất mạng, lỗi API/quota/timeout, hoặc nếu trong lúc chờ AI phản hồi bạn đã **di chuyển con trỏ / gõ sửa thêm chữ**, ChatTrans tự động huỷ thao tác chèn để không bao giờ xoá nhầm văn bản của bạn.
+
+---
+
+## 6. Bảng phân tách kiểm chứng: Đã xác nhận trên CI vs Cần kiểm tra trên iPhone thật
+
+| Hạng mục | Trạng thái trên CI (`Xcode 27.2 macOS M2` + `Swift 6 Linux`) | Cần kiểm tra thực tế trên iPhone |
+|---|---|---|
+| Biên dịch `ChatTransApp`, `ChatTransKeyboard` (`APPLICATION_EXTENSION_API_ONLY=YES`), `ChatTransTests` | **ĐÃ KIỂM CHỨNG** (0 lỗi biên dịch trên Xcode 27.2 & Swift 6.0) | Không cần kiểm tra lại |
+| Khởi chạy vòng đời `UIScene` (`SceneDelegate`) trên iOS 27.2 Simulator | **ĐÃ KIỂM CHỨNG** (`ChatTransApp` khởi chạy thành công làm `TEST_HOST`) | Mở app `ChatTrans` trên iPhone sau khi sideload |
+| 17/17 bài Unit Test XCTest (tạo payload Gemini, lọc `thought: true`, cắt dấu ngoặc, xử lý lỗi 400/401/403/404/429/5xx/timeout/offline, huỷ task, Keychain CRUD + tombstone, chống lệch con trỏ, bôi đen `selectedText`, `Dán & Dịch`, `Hoàn tác`) | **ĐÃ KIỂM CHỨNG** (`Executed 17 tests, with 0 failures in 0.451s`) | Không cần kiểm tra lại logic đơn vị |
+| Cấu trúc gói `ChatTrans-unsigned.ipa`, `PlugIns/ChatTransKeyboard.appex`, `Info.plist` (`RequestsOpenAccess=true`, `com.apple.keyboard-service`, bundle ID cha–con) & `.entitlements` | **ĐÃ KIỂM CHỨNG** (`plutil -lint` & script Python `plistlib` PASS 100%) | Cài đặt qua Sideloadly / SideStore / AltStore với Apple ID miễn phí (đảm bảo không tích xoá App Extensions) |
+| Bật `Allow Full Access`, nạp API Key qua nút `🔑` vào Keychain thực tế trên thiết bị và gọi Gemini API thật (`gemini-3.5-flash-lite` / `gemini-3.8-flash`) | Mô phỏng qua `StubURLProtocol` & Simulator Keychain trên CI | **CẦN KIỂM TRA TRÊN IPHONE THẬT** (nhập API Key thật, bấm `Test API` đo độ trễ ms và dịch thử trong Zalo/Messenger/iMessage) |
+| Tương tác XPC `UITextDocumentProxy` (`deleteBackward()` / `insertText()`) trên các ô nhập đặc thù của từng ứng dụng chat bên thứ ba | Đã kiểm thử qua `FakeTextDocumentProxy` & `ParagraphScopedFakeProxy` | **CẦN KIỂM TRA TRÊN IPHONE THẬT** (thử dịch câu có dấu tiếng Việt + Emoji + xuống dòng và bấm `Hoàn tác` trong app chat thực tế) |
